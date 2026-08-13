@@ -1,5 +1,27 @@
 from rest_framework import serializers
-from .models import Book
+from .models import Book, Author
+
+
+class AuthorSerializer(serializers.ModelSerializer):
+    book_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Author
+        fields = "__all__"
+
+    def get_book_count(self, obj):
+        return Book.objects.filter(author=obj).count()
+
+    def update(self, instance, validated_data):
+        validated_data.pop("age", None)
+        return super().update(instance, validated_data)
+        return Book.objects.filter(author=obj).count()
+
+
+class BookAuthorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Author
+        fields = ["name", "surname"]
 
 
 class BookSerializer(serializers.ModelSerializer):
@@ -14,14 +36,25 @@ class BookSerializer(serializers.ModelSerializer):
         ]
     )
 
+    author = BookAuthorSerializer(read_only=True)
+
+    author_id = serializers.PrimaryKeyRelatedField(
+        queryset=Author.objects.all(),
+        source="author",
+        write_only=True
+    )
+
     class Meta:
         model = Book
         fields = "__all__"
 
     def validate_publisher(self, value):
-        count = Book.objects.filter(publisher=value).count()
+        books = Book.objects.filter(publisher=value)
 
-        if count >= 5:
+        if self.instance:
+            books = books.exclude(id=self.instance.id)
+
+        if books.count() >= 5:
             raise serializers.ValidationError(
                 "Bu yayınevi için en fazla 5 kitap eklenebilir."
             )

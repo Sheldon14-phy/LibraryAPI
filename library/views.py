@@ -1,45 +1,45 @@
-from rest_framework.views import APIView
 from rest_framework.response import Response
-from .models import Book
-from .serializers import BookSerializer
-from django.shortcuts import get_object_or_404
+from rest_framework.viewsets import ModelViewSet
+from rest_framework.decorators import action
+from .models import Book, Author
+from .serializers import BookSerializer, AuthorSerializer
 
 
-class BookDetailAPIView(APIView):
+class AuthorViewSet(ModelViewSet):
+    queryset = Author.objects.all()
+    serializer_class = AuthorSerializer
 
-    def get(self, request, pk):
-        book = get_object_or_404(Book, pk=pk)
-        serializer = BookSerializer(book)
+    @action(detail=False, methods=["get"])
+    def random(self, request):
+        author = Author.objects.order_by("?").first()
+
+        if not author:
+            return Response({"detail": "Yazar bulunamadı."}, status=404)
+
+        serializer = self.get_serializer(author)
         return Response(serializer.data)
 
-    def put(self, request, pk):
-        book = get_object_or_404(Book, pk=pk)
-        serializer = BookSerializer(book, data=request.data)
 
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
+class BookViewSet(ModelViewSet):
+    queryset = Book.objects.all()
+    serializer_class = BookSerializer
 
-        return Response(serializer.errors, status=400)
+    @action(detail=False, methods=["get"])
+    def random(self, request):
+        book = Book.objects.order_by("?").first()
 
-    def delete(self, request, pk):
-        book = get_object_or_404(Book, pk=pk)
-        book.delete()
-        return Response(status=204)
+        if not book:
+            return Response({"detail": "Kitap bulunamadı."}, status=404)
 
-
-class BookListCreateAPIView(APIView):
-
-    def get(self, request):
-        books = Book.objects.all()
-        serializer = BookSerializer(books, many=True)
+        serializer = self.get_serializer(book)
         return Response(serializer.data)
 
-    def post(self, request):
-        serializer = BookSerializer(data=request.data)
+    def get_queryset(self):
+        queryset = Book.objects.all()
 
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=201)
+        search = self.request.query_params.get("search")
 
-        return Response(serializer.errors, status=400)
+        if search:
+            queryset = queryset.filter(name__icontains=search)
+
+        return queryset

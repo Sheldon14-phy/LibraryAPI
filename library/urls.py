@@ -1,7 +1,13 @@
-from django.urls import path
-from .views import BookListCreateAPIView, BookDetailAPIView
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+
+from .views import AuthorViewSet, BookViewSet
+
+router = DefaultRouter()
+
+router.register("authors", AuthorViewSet)
+router.register("books", BookViewSet)
 
 urlpatterns = [
-    path("books/", BookListCreateAPIView.as_view(), name="book-list"),
-    path("books/<int:pk>/", BookDetailAPIView.as_view(), name="book-detail"),
+    path("", include(router.urls)),
 ]
