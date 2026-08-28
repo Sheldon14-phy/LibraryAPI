@@ -11,17 +11,19 @@ class AuthorSerializer(serializers.ModelSerializer):
 
     def get_book_count(self, obj):
         return Book.objects.filter(author=obj).count()
-
+    #Bu veritabanında ayrıca saklanmayan,her istek geldiğinde o an ki veriye bakılarak YENİDEN HESAPLANAN bir alan tanımlamasını sağlar.
     def update(self, instance, validated_data):
         validated_data.pop("age", None)
         return super().update(instance, validated_data)
-        return Book.objects.filter(author=obj).count()
+        
 
 
 class BookAuthorSerializer(serializers.ModelSerializer):
     class Meta:
         model = Author
-        fields = ["name", "surname"]
+        fields = ["name", "surname"]#(nested serialization)
+        #Book için kullanılan serializer, author bilgisini gösterirken kendi içinde küçük bir
+        #Author serializer'i(sadece name ve surname alanlarını içeren) kullanılır.
 
 
 class BookSerializer(serializers.ModelSerializer):
@@ -52,7 +54,7 @@ class BookSerializer(serializers.ModelSerializer):
         books = Book.objects.filter(publisher=value)
 
         if self.instance:
-            books = books.exclude(id=self.instance.id)
+            books = books.exclude(id=self.instance.id)#güncellenen kitabı yayınevinin kitap sayısından çıkarır;böylce ikinci kez saymaz
 
         if books.count() >= 5:
             raise serializers.ValidationError(

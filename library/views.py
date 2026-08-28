@@ -12,7 +12,8 @@ class AuthorViewSet(ModelViewSet):
     @action(detail=False, methods=["get"])
     def random(self, request):
         author = Author.objects.order_by("?").first()
-
+        # standart olmayan bir işlev gerektiğinde (rastgele kayıt döndürmek gibi ) özel bir metot eklemek gerekir.
+        # Bu ekstra endpointlere DRF'de custom action denir.
         if not author:
             return Response({"detail": "Yazar bulunamadı."}, status=404)
 
@@ -27,7 +28,8 @@ class BookViewSet(ModelViewSet):
     @action(detail=False, methods=["get"])
     def random(self, request):
         book = Book.objects.order_by("?").first()
-
+#standart olmayan bir işlev gerektiğinde (rastgele kayıt döndürmek gibi ) özel bir metot eklemek gerekir.
+        #Bu ekstra endpointlere DRF'de custom action denir.
         if not book:
             return Response({"detail": "Kitap bulunamadı."}, status=404)
 
@@ -41,5 +43,6 @@ class BookViewSet(ModelViewSet):
 
         if search:
             queryset = queryset.filter(name__icontains=search)
+            #kitap adı tam olamamalı ve büyük/küçük harf fark etmemeli
 
         return queryset
