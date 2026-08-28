@@ -17,6 +17,6 @@ class Book(models.Model):
     publisher = models.CharField(max_length=255)
     author = models.ForeignKey(
         Author,
-        on_delete=models.CASCADE,
+        on_delete=models.CASCADE,#ilişkili kayıtların otomatik silinmesi
         null=True
     )
