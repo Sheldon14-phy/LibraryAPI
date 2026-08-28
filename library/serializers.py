@@ -1,6 +1,6 @@
 from rest_framework import serializers
+from django.core.cache import cache
 from .models import Book, Author
-
 
 class AuthorSerializer(serializers.ModelSerializer):
     book_count = serializers.SerializerMethodField()
@@ -10,11 +10,22 @@ class AuthorSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
     def get_book_count(self, obj):
-        return Book.objects.filter(author=obj).count()
-    #Bu veritabanında ayrıca saklanmayan,her istek geldiğinde o an ki veriye bakılarak YENİDEN HESAPLANAN bir alan tanımlamasını sağlar.
-    def update(self, instance, validated_data):
-        validated_data.pop("age", None)
-        return super().update(instance, validated_data)
+        cache_key = f"author:{obj.id}:book_count"
+        #her yazar için kendine ait bir cache anahtarı oluştur
+
+        cached_count = cache.get(cache_key)#önce Redis'e bak
+
+        if cached_count is not None:
+            print(f"Book count Redis cache'den okundu: Author {obj.id}")
+            return cached_count
+
+        book_count = Book.objects.filter(author=obj).count()
+#DB'den gerçek kitap sayısını hesaplıyoruz.
+        cache.set(cache_key, book_count, timeout=120)
+#bulduğumuz sonucu 2 dakika boyunca Redis'te saklıyoruz.
+        print(f"Book count DB'den okundu ve Redis'e kaydedildi: Author {obj.id}")
+
+        return book_count
         
 
 
